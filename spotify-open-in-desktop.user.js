@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Spotify - Open in Desktop App
+// @name         Spotify - Open in Desktop App (No Auto-Play)
 // @namespace    https://github.com/mynameistito
-// @version      2.1
-// @description  Automatically opens open.spotify.com links in the native Spotify desktop app and closes the tab. Made for mynameistito (with love from Grok)
+// @version      2.3
+// @description  Opens open.spotify.com links in the desktop app WITHOUT auto-playing. Removes ?si= share param so Spotify doesn't force playback. Made for mynameistito
 // @author       mynameistito
 // @match        *://open.spotify.com/*
 // @match        *://*.spotify.com/*
@@ -10,8 +10,8 @@
 // @noframes
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=spotify.com
 // @license      MIT
-// @downloadURL  https://raw.githubusercontent.com/mynameistito/tampermonkey-addons/main/spotify-open-in-desktop.user.js
-// @updateURL    https://raw.githubusercontent.com/mynameistito/tampermonkey-addons/main/spotify-open-in-desktop.user.js
+// @downloadURL  https://raw.githubusercontent.com/mynameistito/tampermonkey/main/spotify-open-in-desktop.user.js
+// @updateURL    https://raw.githubusercontent.com/mynameistito/tampermonkey/main/spotify-open-in-desktop.user.js
 // ==/UserScript==
 
 (function () {
@@ -19,34 +19,24 @@
 
     const url = new URL(window.location.href);
 
-    // Skip pages that shouldn't redirect (homepage, search, login, collection, etc.)
+    // Skip pages that aren't actual content
     if (!url.pathname.match(/\/(track|album|playlist|artist|show|episode|user)\//)) {
         return;
     }
 
-    // Remove Spotify's occasional /intl-xx/ language prefix
+    // Remove /intl-xx/ if present
     let pathname = url.pathname.replace(/^\/intl-[a-z]{2,3}\//, '/');
 
-    // Strict match: type + exactly 22-character Spotify ID
-    const match = pathname.match(/\/(track|album|playlist|artist|show|episode|user)\/([a-zA-Z0-9]{22})/i);
+    // Build clean URL WITHOUT any query params (?si= etc.)
+    const cleanURL = `https://open.spotify.com${pathname}`;
 
-    if (!match) {
-        console.log('[Spotify Desktop Redirect] No valid Spotify link found — ignoring');
-        return;
-    }
+    console.log(`[Spotify No Auto-Play] Redirecting clean → ${cleanURL}  (by mynameistito)`);
 
-    const type = match[1].toLowerCase();
-    const id   = match[2];
+    // Redirect to clean link (this is what stops the auto-play)
+    window.location.replace(cleanURL);
 
-    console.log(`[Spotify Desktop Redirect] ${type} → ${id}  (by mynameistito)`);
-
-    const spotifyURI = `spotify:${type}:${id}`;
-
-    // Redirect to native desktop app
-    window.location.replace(spotifyURI);
-
-    // Tiny delay helps Chrome actually close the tab reliably
+    // Give Spotify half a second to hand off to desktop app, then close tab
     setTimeout(() => {
         window.close();
-    }, 200);
+    }, 500);
 })();
